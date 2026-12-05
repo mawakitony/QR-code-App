@@ -330,20 +330,19 @@ export function InstallBanner() {
   return (
     <AnimatePresence>
       <motion.div
-        className="safe-bottom fixed inset-x-0 bottom-[4.75rem] z-30 px-3"
+        className="safe-bottom fixed inset-x-0 bottom-[4.75rem] z-30 px-3 pointer-events-none"
         initial={reduced ? false : { y: 24, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         exit={reduced ? undefined : { y: 16, opacity: 0 }}
       >
-        <div className="card-surface mx-auto flex max-w-2xl flex-col gap-3 p-3 shadow-[var(--shadow-lg)] sm:flex-row sm:items-center">
-          <p className="min-w-0 flex-1 text-sm leading-snug text-[var(--color-ink)]">
-            Installez QR Mawaki sur votre téléphone : gratuit, sans pub, fonctionne
-            hors ligne
+        <div className="pointer-events-auto card-surface mx-auto flex max-w-2xl items-center gap-2 p-2.5 shadow-[var(--shadow-lg)]">
+          <p className="min-w-0 flex-1 text-xs leading-snug text-[var(--color-ink)]">
+            Installez QR Mawaki : gratuit, hors ligne
           </p>
-          <div className="flex shrink-0 gap-2">
+          <div className="flex shrink-0 gap-1.5">
             <Button
               variant="secondary"
-              className="px-3 py-2 text-xs"
+              className="!min-h-10 px-2.5 py-1.5 text-xs"
               onClick={() => {
                 dismissInstallBannerForWeek()
                 setVisible(false)
@@ -352,7 +351,7 @@ export function InstallBanner() {
               Plus tard
             </Button>
             <Button
-              className="px-3 py-2 text-xs"
+              className="!min-h-10 px-2.5 py-1.5 text-xs"
               style={{ backgroundColor: '#5B5BF0' }}
               onClick={async () => {
                 await triggerInstall()

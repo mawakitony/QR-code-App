@@ -11,7 +11,7 @@ interface BottomNavProps {
 
 const tabs: Array<{ id: AppTab; label: string; icon: typeof QrCode }> = [
   { id: 'home', label: 'Accueil', icon: Home },
-  { id: 'qr', label: 'Créer un QR', icon: QrCode },
+  { id: 'qr', label: 'Créer', icon: QrCode },
   { id: 'scan', label: 'Scanner', icon: ScanLine },
 ]
 

@@ -40,6 +40,8 @@
     margin: 0;
     min-height: 100dvh;
     font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
     background: var(--color-surface);
     color: var(--color-ink);
   }
@@ -112,8 +114,16 @@
   }
 
   .touch-target {
-    min-height: 44px;
-    min-width: 44px;
+    min-height: 48px;
+    min-width: 48px;
+  }
+
+  .screen-scroll {
+    padding-bottom: calc(8.5rem + env(safe-area-inset-bottom));
+  }
+
+  .screen-scroll-nav-only {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
   }
 
   .font-display {

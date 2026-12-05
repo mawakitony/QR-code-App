@@ -26,10 +26,10 @@ export interface QrTypeMeta {
 }
 
 export const QR_TYPES: QrTypeMeta[] = [
-  { id: 'website', title: 'Site web', subtitle: 'Lien vers une URL', icon: Globe, color: '#5B5BF0' },
-  { id: 'pdf', title: 'PDF', subtitle: 'Lien vers un PDF en ligne', icon: FileText, color: '#dc2626' },
-  { id: 'links', title: 'Liste de liens', subtitle: 'Partager plusieurs liens', icon: List, color: '#0891b2' },
-  { id: 'vcard', title: 'vCard', subtitle: 'Carte de visite numérique', icon: Briefcase, color: '#7c3aed' },
+  { id: 'website', title: 'Site web', subtitle: 'Ouvre un site', icon: Globe, color: '#5B5BF0' },
+  { id: 'pdf', title: 'PDF', subtitle: 'Lien vers un PDF', icon: FileText, color: '#dc2626' },
+  { id: 'links', title: 'Liste de liens', subtitle: 'Plusieurs liens', icon: List, color: '#0891b2' },
+  { id: 'vcard', title: 'Carte de visite', subtitle: 'Coordonnées à enregistrer', icon: Briefcase, color: '#7c3aed' },
   { id: 'business', title: 'Entreprise', subtitle: 'Infos sur votre activité', icon: Building2, color: '#0f766e' },
   { id: 'video', title: 'Vidéo', subtitle: 'Lien vers une vidéo', icon: Video, color: '#e11d48' },
   { id: 'images', title: 'Images', subtitle: 'Album ou galerie en ligne', icon: Image, color: '#ea580c' },

@@ -1,7 +1,6 @@
-import { AnimatePresence, motion } from 'framer-motion'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { BottomNav, type AppTab } from './components/BottomNav'
-import { BrandLogo } from './components/BrandLogo'
+import { ConfirmDialog } from './components/ConfirmDialog'
 import { Footer } from './components/Footer'
 import {
   InstallBanner,
@@ -23,7 +22,6 @@ import {
   persistTheme,
   type Theme,
 } from './lib/theme'
-import { prefersReducedMotion } from './lib/motion'
 
 const ScanModule = lazy(() =>
   import('./features/scan/ScanModule').then((m) => ({ default: m.ScanModule })),
@@ -31,14 +29,22 @@ const ScanModule = lazy(() =>
 
 export default function App() {
   const [tab, setTab] = useState<AppTab>('home')
-  const [qrSeed, setQrSeed] = useState<QrTypeId | null>(null)
+  const [qrRequest, setQrRequest] = useState<{
+    id: number
+    type: QrTypeId | null
+  } | null>(null)
+  const [scanAutoCamera, setScanAutoCamera] = useState(false)
   const [showSplash, setShowSplash] = useState(true)
   const [showOnboarding, setShowOnboarding] = useState(() => !hasSeenOnboarding())
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof window === 'undefined') return 'light'
     return getStoredTheme()
   })
-  const reduced = prefersReducedMotion()
+  const [qrBusy, setQrBusy] = useState(false)
+  const [scanBusy, setScanBusy] = useState(false)
+  const [confirmNav, setConfirmNav] = useState<AppTab | null>(null)
+  const [scanReady, setScanReady] = useState(false)
+  const historyReady = useRef(false)
 
   useEffect(() => {
     applyTheme(theme)
@@ -46,9 +52,64 @@ export default function App() {
   }, [theme])
 
   const openQr = (type?: QrTypeId) => {
-    setQrSeed(type ?? null)
+    setQrRequest((prev) => ({ id: (prev?.id ?? 0) + 1, type: type ?? null }))
     setTab('qr')
+    window.history.pushState({ tab: 'qr' }, '')
   }
+
+  const openScan = () => {
+    setScanAutoCamera(true)
+    setScanReady(true)
+    setTab('scan')
+    window.history.pushState({ tab: 'scan' }, '')
+  }
+
+  const applyTab = useCallback((next: AppTab) => {
+    if (next === 'scan') {
+      setScanReady(true)
+      setScanAutoCamera(true)
+    }
+    setTab(next)
+    window.history.pushState({ tab: next }, '')
+  }, [])
+
+  const tryChangeTab = useCallback(
+    (next: AppTab) => {
+      if (next === tab) return
+      const leavingQr = tab === 'qr' && qrBusy
+      const leavingScan = tab === 'scan' && scanBusy
+      if (leavingQr || leavingScan) {
+        setConfirmNav(next)
+        return
+      }
+      applyTab(next)
+    },
+    [tab, qrBusy, scanBusy, applyTab],
+  )
+
+  useEffect(() => {
+    if (!historyReady.current) {
+      window.history.replaceState({ tab: 'home' }, '')
+      historyReady.current = true
+    }
+    const onPopState = () => {
+      if (tab === 'qr' && qrBusy) {
+        setConfirmNav('home')
+        window.history.pushState({ tab: 'qr' }, '')
+        return
+      }
+      if (tab === 'scan' && scanBusy) {
+        setConfirmNav('home')
+        window.history.pushState({ tab: 'scan' }, '')
+        return
+      }
+      if (tab !== 'home') {
+        setTab('home')
+      }
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [tab, qrBusy, scanBusy])
 
   return (
     <ToastProvider>
@@ -64,68 +125,71 @@ export default function App() {
         ) : null}
 
         <div className="app-shell-bg min-h-dvh">
-          <header className="glass-panel sticky top-0 z-30 border-b border-[var(--color-border)]">
-            <div className="safe-top mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 pb-3">
-              <div className="flex min-w-0 items-center gap-3">
-                <BrandLogo className="h-11 w-11 shrink-0" decorative />
-                <div className="min-w-0">
-                  <p className="font-display text-lg font-extrabold tracking-tight text-[var(--color-primary)]">
-                    QR Mawaki
-                  </p>
-                  <p className="text-xs text-[var(--color-muted)]">100 % local · hors ligne</p>
-                </div>
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
+          {tab !== 'home' ? (
+            <header className="glass-panel sticky top-0 z-30 border-b border-[var(--color-border)]">
+              <div className="safe-top mx-auto flex max-w-2xl items-center justify-end gap-2 px-4 pb-3">
                 <InstallButton variant="icon" />
                 <ThemeToggle
                   theme={theme}
                   onToggle={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
                 />
               </div>
-            </div>
-          </header>
+            </header>
+          ) : (
+            <div className="safe-top" />
+          )}
 
-          <main className="mx-auto max-w-2xl px-4 pb-28 pt-4">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={tab}
-                initial={reduced ? false : { opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={reduced ? undefined : { opacity: 0, y: -8 }}
-                transition={{ duration: 0.22 }}
-              >
-                {tab === 'home' ? (
-                  <HomeScreen onCreateQr={openQr} onScan={() => setTab('scan')} />
-                ) : null}
-                {tab === 'qr' ? <QrModule initialType={qrSeed} /> : null}
-                {tab === 'scan' ? (
-                  <Suspense
-                    fallback={
-                      <p className="py-10 text-center text-sm text-[var(--color-muted)]">
-                        Chargement du scanner…
-                      </p>
-                    }
-                  >
-                    <ScanModule />
-                  </Suspense>
-                ) : null}
-              </motion.div>
-            </AnimatePresence>
-            <div className="mt-8">
-              <Footer />
+          <main className="mx-auto max-w-2xl px-4 pt-2">
+            <div hidden={tab !== 'home'}>
+              <HomeScreen
+                onCreateQr={openQr}
+                onScan={openScan}
+                theme={theme}
+                onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+              />
+              <div className="sr-only">
+                <Footer />
+              </div>
+            </div>
+            <div hidden={tab !== 'qr'}>
+              <QrModule request={qrRequest} onBusyChange={setQrBusy} />
+            </div>
+            <div hidden={tab !== 'scan'}>
+              {scanReady ? (
+                <Suspense
+                  fallback={
+                    <p className="py-10 text-center text-base text-[var(--color-muted)]">
+                      Ouverture du scanner…
+                    </p>
+                  }
+                >
+                  <ScanModule
+                    autoOpenCamera={scanAutoCamera && tab === 'scan'}
+                    onBusyChange={setScanBusy}
+                  />
+                </Suspense>
+              ) : null}
             </div>
           </main>
 
-          <InstallBanner />
+          {tab === 'home' ? <InstallBanner /> : null}
 
-          <BottomNav
-            active={tab}
-            onChange={(next) => {
-              if (next !== 'qr') setQrSeed(null)
-              setTab(next)
-            }}
-          />
+          <BottomNav active={tab} onChange={tryChangeTab} />
         </div>
+
+        <ConfirmDialog
+          open={confirmNav !== null}
+          title={tab === 'qr' ? 'Abandonner ce QR ?' : 'Abandonner ce scan ?'}
+          message="Vous pourrez recommencer à tout moment. Les saisies de cet écran seront perdues."
+          confirmLabel="Abandonner"
+          cancelLabel="Rester"
+          onCancel={() => setConfirmNav(null)}
+          onConfirm={() => {
+            const next = confirmNav ?? 'home'
+            setConfirmNav(null)
+            applyTab(next)
+          }}
+        />
       </InstallProvider>
     </ToastProvider>
   )

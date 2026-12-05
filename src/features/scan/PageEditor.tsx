@@ -13,8 +13,8 @@ interface PageEditorProps {
 
 const FILTERS: Array<{ id: ScanFilter; label: string }> = [
   { id: 'original', label: 'Original' },
-  { id: 'grayscale', label: 'Niveaux de gris' },
-  { id: 'document', label: 'Noir & blanc' },
+  { id: 'grayscale', label: 'Gris' },
+  { id: 'document', label: 'Document' },
   { id: 'enhanced', label: 'Amélioré' },
 ]
 
@@ -32,7 +32,7 @@ export function PageEditor({ page, onChange, onDelete }: PageEditorProps) {
     const img = new Image()
     img.onload = () => {
       const maxW = Math.min(window.innerWidth - 32, 640)
-      const maxH = 420
+      const maxH = Math.min(280, Math.round(window.innerHeight * 0.36))
       const scale = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight, 1)
       const width = Math.round(img.naturalWidth * scale)
       const height = Math.round(img.naturalHeight * scale)
@@ -130,14 +130,14 @@ export function PageEditor({ page, onChange, onDelete }: PageEditorProps) {
   }
 
   return (
-    <div className="space-y-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-3">
+    <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-semibold">Édition de la page</p>
+        <p className="text-sm text-[var(--color-muted)]">Ajustez les coins si besoin</p>
         <div className="flex gap-1">
           <button
             type="button"
             className="touch-target inline-flex items-center justify-center rounded-xl p-2"
-            aria-label="Rotation 90°"
+            aria-label="Tourner la page"
             onClick={rotate}
           >
             <RotateCw className="h-5 w-5" />
@@ -153,11 +153,7 @@ export function PageEditor({ page, onChange, onDelete }: PageEditorProps) {
         </div>
       </div>
 
-      <p className="text-xs text-[var(--color-muted)]">
-        Déplacez les poignées d’angle pour recadrer et redresser le document.
-      </p>
-
-      <div className="overflow-auto rounded-xl bg-slate-950/5 dark:bg-black/30">
+      <div className="overflow-hidden rounded-xl bg-slate-950/5 dark:bg-black/30">
         <canvas
           ref={canvasRef}
           className="mx-auto block max-w-full touch-none"
@@ -168,21 +164,22 @@ export function PageEditor({ page, onChange, onDelete }: PageEditorProps) {
         />
       </div>
 
-      {page.rotation !== 0 ? (
-        <p className="text-xs text-[var(--color-muted)]">Rotation : {page.rotation}°</p>
-      ) : null}
-
-      <div className="grid grid-cols-2 gap-2">
-        {FILTERS.map((filter) => (
-          <Button
-            key={filter.id}
-            variant={page.filter === filter.id ? 'primary' : 'secondary'}
-            onClick={() => onChange({ filter: filter.id })}
-          >
-            {filter.label}
-          </Button>
-        ))}
-      </div>
+      <details className="rounded-xl border border-[var(--color-border)]">
+        <summary className="min-h-12 cursor-pointer list-none px-3 py-3 text-base font-semibold">
+          Plus d’options ▾
+        </summary>
+        <div className="grid grid-cols-2 gap-2 border-t border-[var(--color-border)] p-3">
+          {FILTERS.map((filter) => (
+            <Button
+              key={filter.id}
+              variant={page.filter === filter.id ? 'primary' : 'secondary'}
+              onClick={() => onChange({ filter: filter.id })}
+            >
+              {filter.label}
+            </Button>
+          ))}
+        </div>
+      </details>
     </div>
   )
 }

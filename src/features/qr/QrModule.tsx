@@ -1,76 +1,114 @@
-import confetti from 'canvas-confetti'
-import { AnimatePresence, motion } from 'framer-motion'
 import {
   ArrowLeft,
   Check,
+  ChevronDown,
   Download,
-  FileImage,
-  FileType2,
   RefreshCw,
   Share2,
 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Button } from '../../components/Button'
-import { Select } from '../../components/Input'
-import { StepIndicator } from '../../components/StepIndicator'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { ActionBar, PrimaryAction } from '../../components/ActionBar'
+import { BottomSheet } from '../../components/BottomSheet'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { TipBubble } from '../../components/TipBubble'
 import { useToast } from '../../components/Toast'
 import { downloadBlob } from '../../lib/download'
 import { haptic } from '../../lib/haptics'
-import { fadeSlide, prefersReducedMotion } from '../../lib/motion'
 import { canShareFiles, shareFile } from '../../lib/share'
 import { DesignStudio } from './DesignStudio'
-import { encodeQrPayload, isPayloadTooLong, validateQrForm } from './encoders'
+import { encodeQrPayload, validateQrForm } from './encoders'
 import { QrTypeForm } from './forms/QrForms'
 import { createQrPdf } from './qrPdf'
 import { styleFromType } from './templates'
+import { TemplateStrip } from './TemplateStrip'
 import { typeTitle } from './typeMeta'
 import { TypeGrid } from './TypeGrid'
 import {
   defaultFormState,
   defaultStyleState,
-  type ExportSize,
   type QrFormState,
   type QrStyleState,
   type QrTypeId,
 } from './types'
 import { exportQrBlob, useQrCode } from './useQrCode'
 
-type WizardStep = 'type' | 'content' | 'design' | 'download'
+type WizardStep = 'type' | 'edit'
 
 interface QrModuleProps {
-  initialType?: QrTypeId | null
+  /** Monotonic request from App; survives Strict Mode remounts */
+  request?: { id: number; type: QrTypeId | null } | null
+  onBusyChange?: (busy: boolean) => void
 }
 
-export function QrModule({ initialType = null }: QrModuleProps) {
+export function QrModule({ request = null, onBusyChange }: QrModuleProps) {
   const { toast } = useToast()
-  const reduced = prefersReducedMotion()
-  const [step, setStep] = useState<WizardStep>(initialType ? 'content' : 'type')
-  const [type, setType] = useState<QrTypeId | null>(initialType)
+  const [step, setStep] = useState<WizardStep>('type')
+  const [type, setType] = useState<QrTypeId | null>(null)
   const [form, setForm] = useState<QrFormState>(defaultFormState)
-  const [style, setStyle] = useState<QrStyleState>(() =>
-    initialType ? styleFromType(initialType) : defaultStyleState(),
-  )
-  const [error, setError] = useState<string | null>(null)
+  const [style, setStyle] = useState<QrStyleState>(() => defaultStyleState())
+  const [fieldError, setFieldError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [downloaded, setDownloaded] = useState<Record<string, boolean>>({})
-  const [buildAnim, setBuildAnim] = useState(false)
+  const [downloaded, setDownloaded] = useState(false)
+  const [formatMenu, setFormatMenu] = useState(false)
+  const [customizeOpen, setCustomizeOpen] = useState(false)
+  const [confirmLeave, setConfirmLeave] = useState(false)
   const previewRef = useRef<HTMLDivElement>(null)
+  const lastRequestId = useRef(0)
+
+  useLayoutEffect(() => {
+    if (!request || request.id === lastRequestId.current) return
+    lastRequestId.current = request.id
+    if (request.type === null) {
+      setStep('type')
+      setType(null)
+      setForm(defaultFormState())
+      setStyle(defaultStyleState())
+      setFieldError(null)
+      setDownloaded(false)
+      setCustomizeOpen(false)
+      setFormatMenu(false)
+    } else {
+      setType(request.type)
+      setForm(defaultFormState())
+      setStyle(styleFromType(request.type))
+      setStep('edit')
+      setFieldError(null)
+      setDownloaded(false)
+      setCustomizeOpen(false)
+      setFormatMenu(false)
+    }
+  }, [request])
 
   useEffect(() => {
-    if (!initialType) return
-    setType(initialType)
-    setStyle(styleFromType(initialType))
-    setStep('content')
-  }, [initialType])
+    onBusyChange?.(step === 'edit' && Boolean(type))
+  }, [step, type, onBusyChange])
 
   const payload = useMemo(
     () => (type ? encodeQrPayload(type, form) : ''),
     [type, form],
   )
-  const tooLong = isPayloadTooLong(payload)
-  const stepIndex = ['type', 'content', 'design', 'download'].indexOf(step)
+  const validation = type ? validateQrForm(type, form) : 'Remplissez le champ ci-dessous.'
+  const canDownload = !validation
+  const previewReady = Boolean(payload.trim()) && !validation
 
-  useQrCode(previewRef, payload || 'QR Mawaki', style, 240)
+  useQrCode(previewRef, previewReady ? payload : 'QR Mawaki', style, 140)
+
+  useEffect(() => {
+    if (!type || step !== 'edit') {
+      setFieldError(null)
+      return
+    }
+    const empty =
+      !payload.trim() ||
+      validation === 'Remplissez le champ ci-dessous.' ||
+      validation?.startsWith('Indiquez') ||
+      validation?.startsWith('Ajoutez')
+    if (empty) {
+      setFieldError(null)
+      return
+    }
+    setFieldError(validation)
+  }, [form, type, step, payload, validation])
 
   const patchStyle = (
     patch: Partial<QrStyleState> | ((prev: QrStyleState) => QrStyleState),
@@ -83,15 +121,22 @@ export function QrModule({ initialType = null }: QrModuleProps) {
     setType(null)
     setForm(defaultFormState())
     setStyle(defaultStyleState())
-    setError(null)
-    setDownloaded({})
-    setBuildAnim(false)
+    setFieldError(null)
+    setDownloaded(false)
+    setCustomizeOpen(false)
+    setFormatMenu(false)
   }
 
-  const goBack = () => {
-    if (step === 'content') setStep('type')
-    else if (step === 'design') setStep('content')
-    else if (step === 'download') setStep('design')
+  const askLeaveEdit = () => {
+    if (step === 'edit' && payload.trim()) {
+      setConfirmLeave(true)
+      return
+    }
+    if (step === 'edit') {
+      setStep('type')
+      setType(null)
+      return
+    }
   }
 
   const onSelectType = (next: QrTypeId) => {
@@ -99,281 +144,236 @@ export function QrModule({ initialType = null }: QrModuleProps) {
     setType(next)
     setForm(defaultFormState())
     setStyle(styleFromType(next))
+    setFieldError(null)
+    setDownloaded(false)
+    setStep('edit')
   }
 
-  const continueFromType = () => {
-    if (!type) {
-      setError('Choisissez un type de QR.')
-      return
-    }
-    setError(null)
-    setStep('content')
-  }
-
-  const continueFromContent = () => {
-    if (!type) return
-    const validation = validateQrForm(type, form)
-    if (validation) {
-      setError(validation)
-      return
-    }
-    setError(null)
-    setStep('design')
-  }
-
-  const generate = async () => {
-    haptic(15)
-    setError(null)
-    setBuildAnim(true)
-    if (!reduced) {
-      await new Promise((r) => setTimeout(r, 700))
-      void confetti({
-        particleCount: 70,
-        spread: 60,
-        origin: { y: 0.7 },
-        colors: ['#5B5BF0', '#FF6B6B', '#22d3ee', '#fbbf24'],
-      })
-    }
-    setStep('download')
-    setBuildAnim(false)
-  }
-
-  const withBusy = async (fn: () => Promise<void>, key: string, message: string) => {
+  const withBusy = async (fn: () => Promise<void>, message: string) => {
     setBusy(true)
-    setError(null)
     try {
       await fn()
-      setDownloaded((prev) => ({ ...prev, [key]: true }))
+      setDownloaded(true)
       toast(message)
       haptic()
     } catch {
-      setError('Une erreur est survenue. Réessayez.')
+      toast('Une erreur est survenue. Réessayez.')
     } finally {
       setBusy(false)
     }
   }
 
-  const preview = (
-    <div
-      className={`mx-auto flex min-h-[240px] items-center justify-center transition ${
-        buildAnim ? 'animate-pulse' : ''
-      }`}
-      ref={previewRef}
-    />
-  )
+  const downloadPng = () =>
+    withBusy(async () => {
+      downloadBlob(await exportQrBlob(payload, style, 'png'), 'qr-mawaki.png')
+    }, 'QR téléchargé ✓')
+
+  const downloadSvg = () =>
+    withBusy(async () => {
+      downloadBlob(await exportQrBlob(payload, style, 'svg'), 'qr-mawaki.svg')
+    }, 'SVG téléchargé ✓')
+
+  const downloadPdf = () =>
+    withBusy(async () => {
+      downloadBlob(await createQrPdf(payload, style), 'qr-mawaki.pdf')
+    }, 'PDF téléchargé ✓')
+
+  const sharePng = () =>
+    withBusy(async () => {
+      const blob = await exportQrBlob(payload, style, 'png')
+      const file = new File([blob], 'qr-mawaki.png', { type: 'image/png' })
+      await shareFile(file, 'Mon code QR', 'QR généré avec QR Mawaki')
+    }, 'Partage lancé ✓')
 
   return (
-    <div className="space-y-5">
-      <StepIndicator current={stepIndex} />
+    <div className={step === 'edit' ? 'screen-scroll' : 'screen-scroll-nav-only'}>
+      <div className="space-y-4">
+        {step === 'type' ? (
+          <>
+            <TipBubble id="qr-type">
+              Choisissez ce que votre QR doit ouvrir — un site, le Wi-Fi, WhatsApp…
+            </TipBubble>
+            <TypeGrid selected={type} onSelect={onSelectType} />
+          </>
+        ) : null}
 
-      {step !== 'type' ? (
-        <button
-          type="button"
-          onClick={goBack}
-          className="touch-target inline-flex items-center gap-2 text-sm font-medium text-[var(--color-muted)]"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Retour
-        </button>
+        {step === 'edit' && type ? (
+          <>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={askLeaveEdit}
+                className="touch-target inline-flex items-center gap-1.5 rounded-xl px-1 text-base font-medium text-[var(--color-muted)]"
+                aria-label="Retour"
+              >
+                <ArrowLeft className="h-5 w-5" />
+                Retour
+              </button>
+              <h2 className="font-display flex-1 text-xl font-extrabold">{typeTitle(type)}</h2>
+              <button
+                type="button"
+                onClick={resetAll}
+                className="touch-target inline-flex items-center gap-1 rounded-xl px-2 text-sm font-semibold text-[var(--color-primary)]"
+                aria-label="Recommencer"
+              >
+                <RefreshCw className="h-4 w-4" />
+                Nouveau
+              </button>
+            </div>
+
+            <TipBubble id="qr-edit">
+              L’aperçu se met à jour tout seul. Quand c’est bon, touchez Télécharger.
+            </TipBubble>
+
+            <div
+              className={`relative mx-auto flex h-36 w-36 items-center justify-center rounded-2xl border border-[var(--color-border)] bg-white p-1.5 shadow-[var(--shadow-sm)] ${
+                previewReady ? '' : 'opacity-45'
+              }`}
+            >
+              <div ref={previewRef} className="flex h-full w-full items-center justify-center" />
+              {!previewReady ? (
+                <p className="pointer-events-none absolute inset-x-2 bottom-2 rounded-lg bg-black/55 px-1.5 py-1 text-center text-[10px] font-medium leading-tight text-white">
+                  Remplissez le champ ci-dessous
+                </p>
+              ) : null}
+            </div>
+
+            <QrTypeForm
+              type={type}
+              form={form}
+              onChange={(patch) => {
+                setForm((prev) => ({ ...prev, ...patch }))
+                setDownloaded(false)
+              }}
+              autoFocus
+              fieldError={fieldError}
+            />
+
+            <TemplateStrip style={style} data={payload || 'QR Mawaki'} onChange={patchStyle} />
+
+            <button
+              type="button"
+              className="flex min-h-12 w-full items-center justify-between rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-3 text-base font-semibold"
+              onClick={() => setCustomizeOpen(true)}
+              aria-haspopup="dialog"
+            >
+              Personnaliser ▾
+              <ChevronDown className="h-4 w-4 text-[var(--color-muted)]" aria-hidden />
+            </button>
+          </>
+        ) : null}
+      </div>
+
+      {step === 'edit' && type ? (
+        <ActionBar>
+          <div className="relative flex min-w-0 flex-[1.4] gap-1">
+            <PrimaryAction
+              disabled={!canDownload || busy}
+              done={downloaded}
+              onClick={() => {
+                setFormatMenu(false)
+                void downloadPng()
+              }}
+              aria-label="Télécharger le QR"
+            >
+              {downloaded ? <Check className="h-5 w-5" /> : <Download className="h-5 w-5" />}
+              {downloaded ? 'Téléchargé' : 'Télécharger'}
+            </PrimaryAction>
+            <button
+              type="button"
+              disabled={!canDownload || busy}
+              className="inline-flex h-14 w-12 shrink-0 items-center justify-center rounded-[var(--radius-md)] text-white disabled:opacity-45"
+              style={{ backgroundColor: '#4A4AD4' }}
+              aria-label="Autres formats"
+              aria-expanded={formatMenu}
+              onClick={() => setFormatMenu((v) => !v)}
+            >
+              <ChevronDown className="h-5 w-5" />
+            </button>
+            {formatMenu ? (
+              <div className="absolute bottom-[calc(100%+0.4rem)] right-0 z-10 min-w-40 overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] shadow-[var(--shadow-lg)]">
+                <button
+                  type="button"
+                  className="block w-full px-3 py-3 text-left text-base font-medium hover:bg-[var(--color-surface-muted)]"
+                  onClick={() => {
+                    setFormatMenu(false)
+                    void downloadPng()
+                  }}
+                >
+                  PNG (image)
+                </button>
+                <button
+                  type="button"
+                  className="block w-full px-3 py-3 text-left text-base font-medium hover:bg-[var(--color-surface-muted)]"
+                  onClick={() => {
+                    setFormatMenu(false)
+                    void downloadSvg()
+                  }}
+                >
+                  SVG
+                </button>
+                <button
+                  type="button"
+                  className="block w-full px-3 py-3 text-left text-base font-medium hover:bg-[var(--color-surface-muted)]"
+                  onClick={() => {
+                    setFormatMenu(false)
+                    void downloadPdf()
+                  }}
+                >
+                  PDF
+                </button>
+              </div>
+            ) : null}
+          </div>
+          {canShareFiles() ? (
+            <button
+              type="button"
+              disabled={!canDownload || busy}
+              onClick={() => void sharePng()}
+              className="inline-flex h-14 min-w-[6.5rem] items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-base font-semibold disabled:opacity-45"
+              aria-label="Partager le QR"
+            >
+              <Share2 className="h-4 w-4" />
+              Partager
+            </button>
+          ) : null}
+        </ActionBar>
       ) : null}
 
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={step}
-          initial={reduced ? false : fadeSlide.initial}
-          animate={fadeSlide.animate}
-          exit={reduced ? undefined : fadeSlide.exit}
-          transition={fadeSlide.transition}
-          className="space-y-5"
-        >
-          {step === 'type' ? (
-            <>
-              <TypeGrid selected={type} onSelect={onSelectType} />
-              {error ? <p className="text-sm text-[var(--color-danger)]">{error}</p> : null}
-              <Button fullWidth onClick={continueFromType}>
-                Continuer
-              </Button>
-            </>
-          ) : null}
+      <BottomSheet
+        open={customizeOpen}
+        title="Personnaliser"
+        onClose={() => setCustomizeOpen(false)}
+      >
+        <DesignStudio
+          style={style}
+          onChange={patchStyle}
+          data={payload || 'QR Mawaki'}
+          previewSlot={null}
+        />
+      </BottomSheet>
 
-          {step === 'content' && type ? (
-            <>
-              <div>
-                <h2 className="font-display text-2xl font-extrabold">{typeTitle(type)}</h2>
-                <p className="mt-1 text-sm text-[var(--color-muted)]">
-                  Remplissez les informations à encoder.
-                </p>
-              </div>
-              <QrTypeForm
-                type={type}
-                form={form}
-                onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
-              />
-              {(type === 'links' || type === 'social') && tooLong ? (
-                <p className="rounded-[var(--radius-md)] border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">
-                  Attention : le contenu devient long. Le QR peut être difficile à scanner.
-                </p>
-              ) : null}
-              <div className="card-surface p-4 lg:hidden">
-                <p className="mb-2 text-center text-sm text-[var(--color-muted)]">Aperçu</p>
-                {preview}
-              </div>
-              {error ? <p className="text-sm text-[var(--color-danger)]">{error}</p> : null}
-              <Button fullWidth onClick={continueFromContent}>
-                Continuer vers le design
-              </Button>
-            </>
-          ) : null}
-
-          {step === 'design' && type ? (
-            <>
-              <div>
-                <h2 className="font-display text-2xl font-extrabold">Personnaliser</h2>
-                <p className="mt-1 text-sm text-[var(--color-muted)]">
-                  Modèles, couleurs, formes, logo et cadres.
-                </p>
-              </div>
-              <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-                <div className="card-surface order-1 p-4 lg:sticky lg:top-4 lg:order-2">
-                  <p className="mb-3 text-center text-sm font-medium text-[var(--color-muted)]">
-                    Aperçu
-                  </p>
-                  {preview}
-                </div>
-                <div className="order-2 lg:order-1">
-                  <DesignStudio
-                    style={style}
-                    onChange={patchStyle}
-                    data={payload || 'QR Mawaki'}
-                    previewSlot={null}
-                  />
-                </div>
-              </div>
-              <Select
-                id="export-size"
-                label="Taille d’export"
-                value={String(style.exportSize)}
-                onChange={(e) =>
-                  patchStyle({ exportSize: Number(e.target.value) as ExportSize })
-                }
-                options={[
-                  { value: '512', label: '512 px' },
-                  { value: '1024', label: '1024 px' },
-                  { value: '2048', label: '2048 px' },
-                ]}
-              />
-              <Button fullWidth onClick={() => void generate()} disabled={buildAnim}>
-                Générer le code QR
-              </Button>
-            </>
-          ) : null}
-
-          {step === 'download' && type ? (
-            <>
-              <div>
-                <h2 className="font-display text-2xl font-extrabold">Votre code QR</h2>
-                <p className="mt-1 text-sm text-[var(--color-muted)]">
-                  Téléchargez ou partagez. Rien n’est sauvegardé sur un serveur.
-                </p>
-              </div>
-              <div className="card-surface p-4">{preview}</div>
-              {error ? <p className="text-sm text-[var(--color-danger)]">{error}</p> : null}
-              <motion.div
-                className="grid grid-cols-1 gap-2 sm:grid-cols-3"
-                initial={reduced ? false : 'hidden'}
-                animate="show"
-                variants={{
-                  hidden: {},
-                  show: { transition: { staggerChildren: 0.08 } },
-                }}
-              >
-                {[
-                  {
-                    key: 'png',
-                    label: 'PNG',
-                    icon: FileImage,
-                    run: () =>
-                      withBusy(
-                        async () => downloadBlob(await exportQrBlob(payload, style, 'png'), 'qr-code.png'),
-                        'png',
-                        'PNG téléchargé',
-                      ),
-                  },
-                  {
-                    key: 'svg',
-                    label: 'SVG',
-                    icon: Download,
-                    run: () =>
-                      withBusy(
-                        async () => downloadBlob(await exportQrBlob(payload, style, 'svg'), 'qr-code.svg'),
-                        'svg',
-                        'SVG téléchargé',
-                      ),
-                  },
-                  {
-                    key: 'pdf',
-                    label: 'PDF',
-                    icon: FileType2,
-                    run: () =>
-                      withBusy(
-                        async () => downloadBlob(await createQrPdf(payload, style), 'qr-code.pdf'),
-                        'pdf',
-                        'PDF téléchargé',
-                      ),
-                  },
-                ].map((item) => (
-                  <motion.div
-                    key={item.key}
-                    variants={{
-                      hidden: { opacity: 0, y: 10 },
-                      show: { opacity: 1, y: 0 },
-                    }}
-                  >
-                    <Button
-                      variant="secondary"
-                      fullWidth
-                      disabled={busy}
-                      onClick={() => void item.run()}
-                    >
-                      {downloaded[item.key] ? (
-                        <Check className="h-4 w-4 text-[var(--color-success)]" />
-                      ) : (
-                        <item.icon className="h-4 w-4" />
-                      )}
-                      {item.label}
-                    </Button>
-                  </motion.div>
-                ))}
-              </motion.div>
-              {canShareFiles() ? (
-                <Button
-                  fullWidth
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={() =>
-                    void withBusy(
-                      async () => {
-                        const blob = await exportQrBlob(payload, style, 'png')
-                        const file = new File([blob], 'qr-code.png', { type: 'image/png' })
-                        await shareFile(file, 'Mon code QR', 'QR généré avec QR Mawaki')
-                      },
-                      'share',
-                      'Partage lancé',
-                    )
-                  }
-                >
-                  <Share2 className="h-4 w-4" />
-                  Partager
-                </Button>
-              ) : null}
-              <Button fullWidth onClick={resetAll}>
-                <RefreshCw className="h-4 w-4" />
-                Nouveau QR
-              </Button>
-            </>
-          ) : null}
-        </motion.div>
-      </AnimatePresence>
+      <ConfirmDialog
+        open={confirmLeave}
+        title="Abandonner ce QR ?"
+        message="Vos saisies de cette étape seront perdues si vous revenez en arrière."
+        confirmLabel="Abandonner"
+        cancelLabel="Rester ici"
+        onCancel={() => setConfirmLeave(false)}
+        onConfirm={() => {
+          setConfirmLeave(false)
+          setStep('type')
+          setType(null)
+          setForm(defaultFormState())
+          setFieldError(null)
+        }}
+      />
     </div>
   )
+}
+
+/** Exposed for App Android-back integration */
+export type QrModuleHandle = {
+  isEditing: boolean
+  requestBack: () => boolean
 }

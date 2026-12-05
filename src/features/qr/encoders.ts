@@ -128,7 +128,7 @@ export function encodeQrPayload(type: QrTypeId, form: QrFormState): string {
 
 export function validateQrForm(type: QrTypeId, form: QrFormState): string | null {
   const payload = encodeQrPayload(type, form)
-  if (!payload.trim()) return 'Veuillez remplir les champs obligatoires.'
+  if (!payload.trim()) return 'Remplissez le champ ci-dessous.'
 
   const urlTypes: QrTypeId[] = ['website', 'pdf', 'video', 'images', 'mp3']
   if (urlTypes.includes(type)) {
@@ -139,21 +139,21 @@ export function validateQrForm(type: QrTypeId, form: QrFormState): string | null
       images: form.images,
       mp3: form.mp3,
     }
-    if (!isValidUrl(fieldMap[type])) return 'URL invalide.'
+    if (!isValidUrl(fieldMap[type])) return 'Ce lien ne semble pas valide.'
   }
 
   if (type === 'facebook' && !form.facebook.trim()) return 'Indiquez une page Facebook.'
   if (type === 'instagram' && !form.instagram.trim()) return 'Indiquez un profil Instagram.'
-  if (type === 'wifi' && !form.wifiSsid.trim()) return 'Le nom du réseau (SSID) est requis.'
-  if (type === 'whatsapp' && !form.whatsappNumber.trim()) return 'Le numéro WhatsApp est requis.'
+  if (type === 'wifi' && !form.wifiSsid.trim()) return 'Indiquez le nom du Wi-Fi.'
+  if (type === 'whatsapp' && !form.whatsappNumber.trim()) return 'Indiquez le numéro WhatsApp.'
   if (type === 'vcard' && !form.vcardFirstName.trim() && !form.vcardLastName.trim()) {
     return 'Indiquez au moins un prénom ou un nom.'
   }
-  if (type === 'business' && !form.businessName.trim()) return 'Le nom de l’entreprise est requis.'
+  if (type === 'business' && !form.businessName.trim()) return 'Indiquez le nom de l’entreprise.'
   if (type === 'links' || type === 'social') {
     const items = type === 'links' ? form.links : form.socialLinks
     const valid = items.some((item) => item.url.trim())
-    if (!valid) return 'Ajoutez au moins une URL.'
+    if (!valid) return 'Ajoutez au moins un lien.'
   }
 
   return null

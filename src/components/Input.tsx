@@ -16,17 +16,17 @@ interface FieldProps {
 export function Field({ id, label, hint, error, children }: FieldProps) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-sm font-medium text-[var(--color-ink)]">
+      <label htmlFor={id} className="block text-base font-medium text-[var(--color-ink)]">
         {label}
       </label>
       {children}
       {hint && !error ? (
-        <p id={`${id}-hint`} className="text-xs leading-relaxed text-[var(--color-muted)]">
+        <p id={`${id}-hint`} className="text-sm leading-relaxed text-[var(--color-muted)]">
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={`${id}-error`} role="alert" className="text-xs text-[var(--color-danger)]">
+        <p id={`${id}-error`} role="alert" className="text-sm text-[var(--color-danger)]">
           {error}
         </p>
       ) : null}
@@ -35,7 +35,7 @@ export function Field({ id, label, hint, error, children }: FieldProps) {
 }
 
 const controlClass =
-  'w-full touch-target rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-3 py-3 text-[var(--color-ink)] placeholder:text-[var(--color-muted)]'
+  'w-full min-h-12 touch-target rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-3 py-3 text-base text-[var(--color-ink)] placeholder:text-[var(--color-muted)]'
 
 type TextInputProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string
