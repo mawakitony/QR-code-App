@@ -139,11 +139,8 @@ export const QR_TEMPLATES: QrTemplate[] = [
   {
     id: 'corporate',
     name: 'Corporate',
-    description: 'Couleur principale + logo Mawaki',
-    patch: {
-      ...solid('#5B5BF0', '#ffffff', 'square', 'square', 'square'),
-      logoId: 'mawaki',
-    },
+    description: 'Bleu Mawaki, classique',
+    patch: solid('#5B5BF0', '#ffffff', 'square', 'square', 'square'),
   },
   {
     id: 'bonbon',
@@ -200,7 +197,8 @@ export function applyTemplate(
     logoMargin: current.logoMargin,
     exportSize: current.exportSize,
     pdfTitle: current.pdfTitle,
-    logoId: template.patch.logoId ?? current.logoId,
+    // Keep current logo choice; templates never force a center logo
+    logoId: current.logoId,
   }
 }
 
@@ -229,19 +227,6 @@ export function styleFromType(type: QrTypeId): QrStyleState {
   const id = defaultTemplateForType(type)
   const styled = applyTemplate(id, base)
 
-  const logoByType: Partial<Record<QrTypeId, QrStyleState['logoId']>> = {
-    whatsapp: 'whatsapp',
-    instagram: 'instagram',
-    facebook: 'facebook',
-    wifi: 'wifi',
-    vcard: 'phone',
-    business: 'location',
-    pdf: 'pdf',
-    mp3: 'music',
-    video: 'youtube',
-    website: 'none',
-  }
-
   const frameTextByType: Partial<Record<QrTypeId, string>> = {
     whatsapp: 'Rejoignez-nous sur WhatsApp',
     wifi: 'Connexion Wi-Fi',
@@ -252,7 +237,8 @@ export function styleFromType(type: QrTypeId): QrStyleState {
 
   return {
     ...styled,
-    logoId: logoByType[type] ?? styled.logoId,
+    logoId: 'none',
+    logoDataUrl: null,
     frameText: frameTextByType[type] ?? styled.frameText,
     frame: type === 'whatsapp' || type === 'wifi' || type === 'vcard' ? 'banner' : 'none',
   }
