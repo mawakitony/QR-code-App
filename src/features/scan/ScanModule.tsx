@@ -315,7 +315,7 @@ export function ScanModule({ autoOpenCamera = false, onBusyChange }: ScanModuleP
                 <h2 className="font-display flex-1 text-xl font-extrabold">Recadrer</h2>
               </div>
               <TipBubble id="scan-edit">
-                Le filtre Document est déjà appliqué. Ajustez les coins si besoin, puis Terminer.
+                Ajustez les coins si besoin. Le filtre Original est sélectionné par défaut.
               </TipBubble>
               <PageEditor
                 page={activePage}

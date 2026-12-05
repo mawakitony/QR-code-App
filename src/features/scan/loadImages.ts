@@ -45,7 +45,7 @@ export async function filesToScanPages(files: FileList | File[]): Promise<ScanPa
         width,
         height,
         rotation: 0,
-        filter: 'document',
+        filter: 'original',
         quad: defaultQuad(width, height),
         thumbnailUrl: sourceUrl,
       }
