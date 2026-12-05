@@ -1,0 +1,102 @@
+/* Design tokens — QR Mawaki */
+
+:root {
+  /* Brand */
+  --color-primary: #5b5bf0;
+  --color-primary-hover: #4848e0;
+  --color-primary-soft: color-mix(in oklab, #5b5bf0 14%, white);
+  --color-accent: #ff6b6b;
+  --color-accent-soft: color-mix(in oklab, #ff6b6b 14%, white);
+  --color-success: #16a34a;
+  --color-success-soft: #dcfce7;
+  --color-warning: #f59e0b;
+  --color-warning-soft: #fef3c7;
+  --color-danger: #dc2626;
+
+  /* Surfaces (light) */
+  --color-surface: #f4f5fb;
+  --color-surface-elevated: #ffffff;
+  --color-surface-muted: #eef0f8;
+  --color-ink: #1e293b;
+  --color-ink-secondary: #475569;
+  --color-muted: #64748b;
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+  --color-glass: color-mix(in oklab, #ffffff 78%, transparent);
+  --color-overlay: color-mix(in oklab, #0f172a 45%, transparent);
+
+  /* Legacy aliases used by existing components */
+  --color-brand: var(--color-primary);
+  --color-brand-dark: var(--color-primary-hover);
+
+  /* Radii */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px color-mix(in oklab, #0f172a 6%, transparent);
+  --shadow-md:
+    0 4px 6px -1px color-mix(in oklab, #0f172a 7%, transparent),
+    0 10px 18px -8px color-mix(in oklab, #5b5bf0 18%, transparent);
+  --shadow-lg:
+    0 12px 28px -10px color-mix(in oklab, #0f172a 16%, transparent),
+    0 4px 10px color-mix(in oklab, #5b5bf0 10%, transparent);
+
+  /* Spacing scale helpers */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  /* Typography */
+  --font-display: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-frame-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-frame-display: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 160ms;
+  --duration-base: 280ms;
+}
+
+.dark {
+  --color-primary: #818cf8;
+  --color-primary-hover: #a5b4fc;
+  --color-primary-soft: color-mix(in oklab, #818cf8 18%, #0b1020);
+  --color-accent: #ff8a8a;
+  --color-accent-soft: color-mix(in oklab, #ff8a8a 16%, #0b1020);
+  --color-success: #4ade80;
+  --color-success-soft: color-mix(in oklab, #4ade80 14%, #0b1020);
+  --color-warning: #fbbf24;
+  --color-warning-soft: color-mix(in oklab, #fbbf24 14%, #0b1020);
+  --color-danger: #f87171;
+
+  --color-surface: #0b1020;
+  --color-surface-elevated: #151b2f;
+  --color-surface-muted: #1a2238;
+  --color-ink: #f1f5f9;
+  --color-ink-secondary: #cbd5e1;
+  --color-muted: #94a3b8;
+  --color-border: #2a3350;
+  --color-border-strong: #3b4668;
+  --color-glass: color-mix(in oklab, #151b2f 82%, transparent);
+  --color-overlay: color-mix(in oklab, #000000 55%, transparent);
+
+  --color-brand: var(--color-primary);
+  --color-brand-dark: var(--color-primary-hover);
+
+  --shadow-sm: 0 1px 2px color-mix(in oklab, #000 40%, transparent);
+  --shadow-md:
+    0 8px 20px -8px color-mix(in oklab, #000 55%, transparent),
+    0 0 0 1px color-mix(in oklab, #818cf8 8%, transparent);
+  --shadow-lg:
+    0 18px 40px -16px color-mix(in oklab, #000 70%, transparent),
+    0 0 0 1px color-mix(in oklab, #818cf8 12%, transparent);
+}

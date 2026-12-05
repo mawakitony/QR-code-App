@@ -1,0 +1,20 @@
+QR Mawaki - icones (version Clair)
+
+Copier tous les fichiers dans le dossier /public du projet.
+
+Dans vite.config.ts (vite-plugin-pwa), section manifest :
+  name: 'QR Mawaki', short_name: 'QR Mawaki',
+  theme_color: '#5B5BF0', background_color: '#FFFFFF',
+  icons: [
+    { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+    { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+    { src: 'maskable-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+  ]
+
+Dans index.html, <head> :
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#5B5BF0">
+
+logo-qr-mawaki.svg / logo-qr-mawaki-512.png : logo a utiliser dans l'app (ecran d'accueil, splash).
