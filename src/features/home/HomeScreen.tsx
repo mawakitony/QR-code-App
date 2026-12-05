@@ -8,7 +8,7 @@ import {
   Wifi,
 } from 'lucide-react'
 import { Button } from '../../components/Button'
-import { InstallBanner } from '../../components/InstallBanner'
+import { InstallButton } from '../../components/InstallButton'
 import { haptic } from '../../lib/haptics'
 import type { QrTypeId } from '../qr/types'
 
@@ -39,9 +39,10 @@ export function HomeScreen({ onCreateQr, onScan }: HomeScreenProps) {
         <p className="mt-2 text-sm text-[var(--color-muted)]">
           Générez un QR ou scannez un document — tout reste sur cet appareil.
         </p>
+        <div className="mt-4">
+          <InstallButton variant="primary" />
+        </div>
       </div>
-
-      <InstallBanner />
 
       <div className="grid gap-3 sm:grid-cols-2">
         <motion.button

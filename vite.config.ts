@@ -34,6 +34,7 @@ export default defineConfig({
         orientation: 'portrait-primary',
         lang: 'fr',
         start_url: '/',
+        scope: '/',
         icons: [
           {
             src: 'pwa-192x192.png',
