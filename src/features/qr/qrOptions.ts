@@ -27,7 +27,7 @@ export function buildQrOptions(
           color: style.foreground,
         }
 
-  return {
+  const options: Partial<Options> = {
     width: size,
     height: size,
     type,
@@ -36,13 +36,21 @@ export function buildQrOptions(
     qrOptions: {
       errorCorrectionLevel: logo ? 'H' : 'M',
     },
-    image: logo,
-    imageOptions: {
-      crossOrigin: 'anonymous',
-      margin: style.logoMargin,
-      imageSize: style.logoSize,
-      hideBackgroundDots: true,
-    },
+    // Explicitly clear any previous center image / reserved hole
+    image: logo ?? '',
+    imageOptions: logo
+      ? {
+          crossOrigin: 'anonymous',
+          margin: style.logoMargin,
+          imageSize: style.logoSize,
+          hideBackgroundDots: true,
+        }
+      : {
+          crossOrigin: 'anonymous',
+          margin: 0,
+          imageSize: 0,
+          hideBackgroundDots: false,
+        },
     dotsOptions,
     backgroundOptions: {
       color: bgColor,
@@ -56,6 +64,8 @@ export function buildQrOptions(
       color: eyeColor,
     },
   }
+
+  return options
 }
 
 /** Relative luminance contrast ratio (simplified WCAG) */

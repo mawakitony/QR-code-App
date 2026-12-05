@@ -39,18 +39,10 @@ export function useQrCode(
     if (!container || typeof QRCodeStyling !== 'function') return
 
     const options = buildQrOptions(data, style, previewSize, 'svg')
-
-    if (!instanceRef.current) {
-      instanceRef.current = new QRCodeStyling(options)
-      container.replaceChildren()
-      instanceRef.current.append(container)
-    } else {
-      instanceRef.current.update(options)
-      if (!container.contains(container.firstChild as Node)) {
-        container.replaceChildren()
-        instanceRef.current.append(container)
-      }
-    }
+    // Recreate instance so a previous logo hole cannot linger after update()
+    instanceRef.current = new QRCodeStyling(options)
+    container.replaceChildren()
+    instanceRef.current.append(container)
   }, [containerRef, data, styleKey, previewSize, style])
 }
 
